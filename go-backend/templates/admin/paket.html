@@ -1,0 +1,128 @@
+{{ define "content" }}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0;">Kelola Paket Umrah</h1>
+            <p style="color: #7d8d83; margin: 4px 0 0;">Tambah, ubah, atau hapus paket umrah</p>
+        </div>
+        <button type="button" class="btn btn-sm-green" data-bs-toggle="modal" data-bs-target="#tambahPaketModal"><i class="fas fa-plus"></i> Tambah Paket</button>
+    </div>
+
+    <div class="data-card">
+        <form method="GET" action="/admin/paket" class="d-flex gap-2 mb-3" style="max-width: 400px;">
+            <input type="text" name="q" class="form-control" placeholder="Cari nama atau tipe paket..." value="{{ .Search }}">
+            <button type="submit" class="btn btn-sm-green"><i class="fas fa-search"></i></button>
+            {{ if .Search }}<a href="/admin/paket" class="btn btn-outline-secondary">Reset</a>{{ end }}
+        </form>
+
+        <div class="row g-4">
+            {{ range .Pakets }}
+                <div class="col-md-6 col-lg-4">
+                    <div style="background: #fff; border: 1px solid #e8eee9; border-radius: 16px; overflow: hidden; height: 100%; display: flex; flex-direction: column;">
+                        <div style="background: linear-gradient(135deg, #0c8a63, #087554); padding: 20px; color: #fff;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                <div>
+                                    <strong style="font-size: 1.05rem;">{{ .Nama }}</strong>
+                                    <div style="font-size: 0.8rem; opacity: 0.9;">{{ .TipeLabel }} &middot; {{ .DurasiText }}</div>
+                                </div>
+                                <span style="background: rgba(255,255,255,0.25); padding: 3px 10px; border-radius: 999px; font-size: 0.75rem;">{{ upperFirst .Status }}</span>
+                            </div>
+                            <div style="font-size: 1.4rem; font-weight: 700; margin-top: 8px;">Rp {{ formatRp .Harga }}</div>
+                        </div>
+                        <div style="padding: 16px; flex: 1; display: flex; flex-direction: column;">
+                            {{ if .Deskripsi }}<p style="font-size: 0.85rem; color: #7d8d83; margin-bottom: 12px; flex: 1;">{{ limit .Deskripsi 100 }}</p>{{ end }}
+                            <div style="font-size: 0.8rem; color: #5c7264; margin-bottom: 12px;">
+                                {{ if .Hotel }}<div><i class="fas fa-hotel text-success"></i> {{ .Hotel }}</div>{{ end }}
+                                {{ if .Maskapai }}<div><i class="fas fa-plane text-success"></i> {{ .Maskapai }}</div>{{ end }}
+                            </div>
+                            <div style="display: flex; gap: 8px; margin-top: auto;">
+                                <button type="button" class="btn btn-outline-success btn-sm flex-fill" data-bs-toggle="modal" data-bs-target="#editPaketModal-{{ .ID }}"><i class="fas fa-edit"></i> Edit</button>
+                                <form action="/admin/paket/{{ .ID }}" method="POST" onsubmit="return confirm('Hapus paket {{ .Nama }}?');">
+                                    <input type="hidden" name="_token" value="{{ $.CSRFToken }}">
+                                    <input type="hidden" name="_method" value="DELETE">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal fade" id="editPaketModal-{{ .ID }}" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Edit Paket: {{ .Nama }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form action="/admin/paket/{{ .ID }}" method="POST">
+                                <input type="hidden" name="_token" value="{{ $.CSRFToken }}">
+                                <input type="hidden" name="_method" value="PUT">
+                                <div class="modal-body">
+                                    <div class="row g-3">
+                                        <div class="col-md-6"><label class="form-label fw-bold">Nama Paket</label><input type="text" name="nama" class="form-control" value="{{ .Nama }}" required></div>
+                                        <div class="col-md-3"><label class="form-label fw-bold">Tipe</label><select name="tipe" class="form-select"><option value="reguler" {{ if eq .Tipe "reguler" }}selected{{ end }}>Reguler</option><option value="plus" {{ if eq .Tipe "plus" }}selected{{ end }}>Plus</option><option value="vip" {{ if eq .Tipe "vip" }}selected{{ end }}>VIP</option></select></div>
+                                        <div class="col-md-3"><label class="form-label fw-bold">Status</label><select name="status" class="form-select"><option value="aktif" {{ if eq .Status "aktif" }}selected{{ end }}>Aktif</option><option value="nonaktif" {{ if eq .Status "nonaktif" }}selected{{ end }}>Nonaktif</option></select></div>
+                                        <div class="col-md-4"><label class="form-label fw-bold">Harga (Rp)</label><input type="number" name="harga" class="form-control" value="{{ hargaRaw .Harga }}" required></div>
+                                        <div class="col-md-4"><label class="form-label fw-bold">Durasi (hari)</label><input type="number" name="durasi" class="form-control" value="{{ .Durasi }}" required></div>
+                                        <div class="col-md-4"><label class="form-label fw-bold">Tanggal Berangkat</label><input type="text" name="tanggal_berangkat" class="form-control" value="{{ .TanggalBerangkat }}"></div>
+                                        <div class="col-md-6"><label class="form-label fw-bold">Hotel</label><input type="text" name="hotel" class="form-control" value="{{ .Hotel }}"></div>
+                                        <div class="col-md-6"><label class="form-label fw-bold">Maskapai</label><input type="text" name="maskapai" class="form-control" value="{{ .Maskapai }}"></div>
+                                        <div class="col-md-6"><label class="form-label fw-bold">Lokasi Keberangkatan</label><input type="text" name="lokasi_keberangkatan" class="form-control" value="{{ .LokasiKeberangkatan }}"></div>
+                                        <div class="col-12"><label class="form-label fw-bold">Deskripsi</label><textarea name="deskripsi" rows="2" class="form-control">{{ .Deskripsi }}</textarea></div>
+                                        <div class="col-12"><label class="form-label fw-bold">Fasilitas <small class="text-muted">(1 per baris)</small></label><textarea name="fasilitas" rows="4" class="form-control">{{ .FasilitasText }}</textarea></div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn btn-sm-green"><i class="fas fa-save"></i> Simpan</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {{ else }}
+                <div class="col-12" style="text-align: center; padding: 60px; color: #7d8d83;">
+                    <i class="fas fa-box-open" style="font-size: 2.5rem; opacity: 0.4; margin-bottom: 12px;"></i>
+                    <p>Belum ada paket umrah. Klik "Tambah Paket" untuk membuat.</p>
+                </div>
+            {{ end }}
+        </div>
+
+        <div class="d-flex justify-content-center mt-4">
+            {{ template "pagination" .Pagination }}
+        </div>
+    </div>
+
+    <div class="modal fade" id="tambahPaketModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Tambah Paket Umrah Baru</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="/admin/paket" method="POST">
+                    <input type="hidden" name="_token" value="{{ .CSRFToken }}">
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label fw-bold">Nama Paket</label><input type="text" name="nama" class="form-control" required></div>
+                            <div class="col-md-3"><label class="form-label fw-bold">Tipe</label><select name="tipe" class="form-select"><option value="reguler">Reguler</option><option value="plus">Plus</option><option value="vip">VIP</option></select></div>
+                            <div class="col-md-3"><label class="form-label fw-bold">Status</label><select name="status" class="form-select"><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option></select></div>
+                            <div class="col-md-4"><label class="form-label fw-bold">Harga (Rp)</label><input type="number" name="harga" class="form-control" required></div>
+                            <div class="col-md-4"><label class="form-label fw-bold">Durasi (hari)</label><input type="number" name="durasi" class="form-control" value="9" required></div>
+                            <div class="col-md-4"><label class="form-label fw-bold">Tanggal Berangkat</label><input type="text" name="tanggal_berangkat" class="form-control" placeholder="contoh: 15 Juni 2027"></div>
+                            <div class="col-md-6"><label class="form-label fw-bold">Hotel</label><input type="text" name="hotel" class="form-control" placeholder="contoh: Bintang 4"></div>
+                            <div class="col-md-6"><label class="form-label fw-bold">Maskapai</label><input type="text" name="maskapai" class="form-control" placeholder="contoh: Garuda Indonesia"></div>
+                            <div class="col-md-6"><label class="form-label fw-bold">Lokasi Keberangkatan</label><input type="text" name="lokasi_keberangkatan" class="form-control" value="Jakarta"></div>
+                            <div class="col-12"><label class="form-label fw-bold">Deskripsi</label><textarea name="deskripsi" rows="2" class="form-control"></textarea></div>
+                            <div class="col-12"><label class="form-label fw-bold">Fasilitas <small class="text-muted">(1 per baris)</small></label><textarea name="fasilitas" rows="4" class="form-control" placeholder="Visa Umrah&#10;Makan &amp; Minum&#10;Transportasi"></textarea></div>
+                            <div class="col-12"><label class="form-label fw-bold">Itinerary <small class="text-muted">(format: Hari|Judul|Deskripsi, 1 per baris)</small></label><textarea name="itinerary" rows="4" class="form-control" placeholder="Hari 1|Berangkat|Kumpul di bandara&#10;Hari 2|Tiba di Jeddah|Perjalanan ke Makkah"></textarea></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-sm-green"><i class="fas fa-plus"></i> Tambah Paket</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{{ end }}

@@ -1,0 +1,77 @@
+{{ define "content" }}
+    <div style="margin-bottom: 24px;">
+        <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0;">Daftar Pendaftaran</h1>
+        <p style="color: #7d8d83; margin: 4px 0 0;">Kelola seluruh pendaftaran paket umrah</p>
+    </div>
+
+    <div class="data-card">
+        <form method="GET" action="/admin/pendaftaran" class="d-flex gap-2 mb-3 flex-wrap" style="max-width: 700px;">
+            <input type="text" name="q" class="form-control" placeholder="Cari nama jamaah..." value="{{ .Search }}" style="flex: 1; min-width: 200px;">
+            <select name="status" class="form-select" style="max-width: 160px;">
+                <option value="">Semua Status</option>
+                <option value="draft" {{ if eq .Status "draft" }}selected{{ end }}>Draft</option>
+                <option value="pending" {{ if eq .Status "pending" }}selected{{ end }}>Pending</option>
+                <option value="aktif" {{ if eq .Status "aktif" }}selected{{ end }}>Aktif</option>
+                <option value="selesai" {{ if eq .Status "selesai" }}selected{{ end }}>Selesai</option>
+                <option value="batal" {{ if eq .Status "batal" }}selected{{ end }}>Batal</option>
+            </select>
+            <button type="submit" class="btn btn-sm-green"><i class="fas fa-search"></i> Cari</button>
+            {{ if or .Search .Status }}<a href="/admin/pendaftaran" class="btn btn-outline-secondary">Reset</a>{{ end }}
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead style="background: #f7fff8;">
+                    <tr><th>Jamaah</th><th>Paket</th><th>Tgl Pendaftaran</th><th>Pembayaran</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody>
+                    {{ range .Pendaftarans }}
+                        <tr>
+                            <td>
+                                <strong>{{ if .Jamaah }}{{ .Jamaah.Nama }}{{ else }}-{{ end }}</strong><br>
+                                <small style="color: #9ca9a2;">{{ if .Jamaah }}{{ .Jamaah.Email }}{{ else }}-{{ end }}</small>
+                            </td>
+                            <td>{{ if .PaketUmrah }}{{ .PaketUmrah.Nama }}{{ else }}-{{ end }}</td>
+                            <td style="font-size: 0.85rem;">{{ formatDate .TanggalPendaftaran }}</td>
+                            <td>
+                                {{ if .PembayaranTerakhir }}
+                                    <span style="font-size: 0.8rem;">Rp {{ formatRp .PembayaranTerakhir.Total }}</span><br>
+                                    {{ if eq .PembayaranTerakhir.Status "terverifikasi" }}<span class="badge-soft-green" style="font-size: 0.7rem;">{{ .PembayaranTerakhir.StatusLabel }}</span>
+                                    {{ else if eq .PembayaranTerakhir.Status "ditolak" }}<span class="badge-soft-red" style="font-size: 0.7rem;">{{ .PembayaranTerakhir.StatusLabel }}</span>
+                                    {{ else }}<span class="badge-soft-yellow" style="font-size: 0.7rem;">{{ .PembayaranTerakhir.StatusLabel }}</span>{{ end }}
+                                {{ else }}
+                                    <span style="color: #9ca9a2; font-size: 0.8rem;">Belum ada</span>
+                                {{ end }}
+                            </td>
+                            <td>
+                                {{ if or (eq .Status "aktif") (eq .Status "selesai") }}<span class="badge-soft-green">{{ .StatusLabel }}</span>
+                                {{ else if eq .Status "batal" }}<span class="badge-soft-red">{{ .StatusLabel }}</span>
+                                {{ else }}<span class="badge-soft-yellow">{{ .StatusLabel }}</span>{{ end }}
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1 align-items-center">
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">Ubah Status</button>
+                                        <ul class="dropdown-menu">
+                                            <li><form action="/admin/pendaftaran/{{ .ID }}/status" method="POST"><input type="hidden" name="_token" value="{{ $.CSRFToken }}"><button type="submit" name="status" value="pending" class="dropdown-item">Pending</button></form></li>
+                                            <li><form action="/admin/pendaftaran/{{ .ID }}/status" method="POST"><input type="hidden" name="_token" value="{{ $.CSRFToken }}"><button type="submit" name="status" value="aktif" class="dropdown-item">Aktif</button></form></li>
+                                            <li><form action="/admin/pendaftaran/{{ .ID }}/status" method="POST"><input type="hidden" name="_token" value="{{ $.CSRFToken }}"><button type="submit" name="status" value="selesai" class="dropdown-item">Selesai</button></form></li>
+                                            <li><form action="/admin/pendaftaran/{{ .ID }}/status" method="POST"><input type="hidden" name="_token" value="{{ $.CSRFToken }}"><button type="submit" name="status" value="batal" class="dropdown-item">Batal</button></form></li>
+                                        </ul>
+                                    </div>
+                                    {{ if .Jamaah }}<a href="/admin/jamaah/{{ .Jamaah.ID }}" class="btn-sm-green"><i class="fas fa-eye"></i></a>{{ end }}
+                                </div>
+                            </td>
+                        </tr>
+                    {{ else }}
+                        <tr><td colspan="6" style="text-align: center; padding: 40px; color: #7d8d83;">Tidak ada data pendaftaran.</td></tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-center mt-4">
+            {{ template "pagination" .Pagination }}
+        </div>
+    </div>
+{{ end }}

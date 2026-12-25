@@ -1,0 +1,58 @@
+{{ define "content" }}
+    <div style="margin-bottom: 24px;">
+        <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0;">Daftar Jamaah</h1>
+        <p style="color: #7d8d83; margin: 4px 0 0;">Kelola seluruh data jamaah terdaftar</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+        <div class="stat-card"><div class="stat-content"><div class="stat-label">Total</div><div class="stat-value">{{ formatInt .TotalJamaah }}</div></div><div class="stat-icon icon-green"><i class="fas fa-users"></i></div></div>
+        <div class="stat-card"><div class="stat-content"><div class="stat-label">Terverifikasi</div><div class="stat-value">{{ sub .TotalJamaah .BelumVerifikasi }}</div></div><div class="stat-icon icon-blue"><i class="fas fa-check"></i></div></div>
+        <div class="stat-card"><div class="stat-content"><div class="stat-label">Belum Verifikasi</div><div class="stat-value">{{ .BelumVerifikasi }}</div></div><div class="stat-icon icon-yellow"><i class="fas fa-clock"></i></div></div>
+    </div>
+
+    <div class="data-card">
+        <form method="GET" action="/admin/jamaah" class="d-flex gap-2 mb-3" style="max-width: 400px;">
+            <input type="text" name="q" class="form-control" placeholder="Cari nama, email, atau NIK..." value="{{ .Search }}">
+            <button type="submit" class="btn btn-sm-green"><i class="fas fa-search"></i> Cari</button>
+            {{ if .Search }}<a href="/admin/jamaah" class="btn btn-outline-secondary">Reset</a>{{ end }}
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead style="background: #f7fff8;">
+                    <tr><th>Nama</th><th>Kontak</th><th>NIK</th><th>Paket</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody>
+                    {{ range .Jamaah }}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div style="width: 36px; height: 36px; border-radius: 10px; background: #dff7ec; color: #0c8a63; display: grid; place-items: center; font-weight: 700; font-size: 0.85rem;">{{ .Inisial }}</div>
+                                    <div><strong>{{ .Nama }}</strong><br><small style="color: #9ca9a2;">{{ formatDate .CreatedAt }}</small></div>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="font-size: 0.85rem;"><i class="fas fa-envelope text-muted"></i> {{ if .Email }}{{ .Email }}{{ else }}-{{ end }}</div>
+                                <div style="font-size: 0.85rem;"><i class="fas fa-phone text-muted"></i> {{ if .Telepon }}{{ .Telepon }}{{ else }}-{{ end }}</div>
+                            </td>
+                            <td style="font-size: 0.85rem;">{{ if .NIK }}{{ .NIK }}{{ else }}-{{ end }}</td>
+                            <td>{{ if and .LastPendaftaran .LastPendaftaran.PaketUmrah }}{{ .LastPendaftaran.PaketUmrah.Nama }}{{ else }}-{{ end }}</td>
+                            <td>
+                                {{ if eq .StatusVerifikasi "terverifikasi" }}<span class="badge-soft-green">Terverifikasi</span>
+                                {{ else if eq .StatusVerifikasi "ditolak" }}<span class="badge-soft-red">Ditolak</span>
+                                {{ else }}<span class="badge-soft-yellow">Belum</span>{{ end }}
+                            </td>
+                            <td><a href="/admin/jamaah/{{ .ID }}" class="btn-sm-green"><i class="fas fa-eye"></i> Detail</a></td>
+                        </tr>
+                    {{ else }}
+                        <tr><td colspan="6" style="text-align: center; padding: 40px; color: #7d8d83;">Tidak ada data jamaah.</td></tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-center mt-4">
+            {{ template "pagination" .Pagination }}
+        </div>
+    </div>
+{{ end }}

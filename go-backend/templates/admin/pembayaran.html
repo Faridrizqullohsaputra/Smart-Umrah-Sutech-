@@ -1,0 +1,93 @@
+{{ define "content" }}
+    <div style="margin-bottom: 24px;">
+        <h1 style="font-size: 1.5rem; font-weight: 700; margin: 0;">Kelola Pembayaran</h1>
+        <p style="color: #7d8d83; margin: 4px 0 0;">Verifikasi bukti pembayaran jamaah</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+        <div class="stat-card">
+            <div class="stat-content">
+                <div class="stat-label">Total Pendapatan (Terverifikasi)</div>
+                <div class="stat-value">Rp {{ formatRp .TotalVerified }}</div>
+            </div>
+            <div class="stat-icon icon-green"><i class="fas fa-money-check-dollar"></i></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-content">
+                <div class="stat-label">Menunggu Verifikasi</div>
+                <div class="stat-value">{{ .TotalPending }}</div>
+            </div>
+            <div class="stat-icon icon-yellow"><i class="fas fa-clock"></i></div>
+        </div>
+    </div>
+
+    <div class="data-card">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <form method="GET" action="/admin/pembayaran" class="d-flex gap-2 flex-wrap" style="max-width: 700px; flex: 1;">
+                <input type="text" name="q" class="form-control" placeholder="Cari nama jamaah..." value="{{ .Search }}" style="flex: 1; min-width: 200px;">
+                <select name="status" class="form-select" style="max-width: 180px;">
+                    <option value="">Semua Status</option>
+                    <option value="menunggu" {{ if eq .Status "menunggu" }}selected{{ end }}>Menunggu</option>
+                    <option value="terverifikasi" {{ if eq .Status "terverifikasi" }}selected{{ end }}>Terverifikasi</option>
+                    <option value="ditolak" {{ if eq .Status "ditolak" }}selected{{ end }}>Ditolak</option>
+                </select>
+                <button type="submit" class="btn btn-sm-green"><i class="fas fa-search"></i> Cari</button>
+                {{ if or .Search .Status }}<a href="/admin/pembayaran" class="btn btn-outline-secondary">Reset</a>{{ end }}
+            </form>
+            <a href="/admin/pembayaran/export?q={{ .Search }}&status={{ .Status }}" class="btn btn-sm-green" style="white-space: nowrap;">
+                <i class="fas fa-file-excel"></i> Export Excel
+            </a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead style="background: #f7fff8;">
+                    <tr><th>Jamaah</th><th>Paket</th><th>Metode</th><th>Total</th><th>Bukti</th><th>Status</th><th>Aksi</th></tr>
+                </thead>
+                <tbody>
+                    {{ range .Pembayarans }}
+                        <tr>
+                            <td>
+                                <strong>{{ if and .Pendaftaran .Pendaftaran.Jamaah }}{{ .Pendaftaran.Jamaah.Nama }}{{ else }}-{{ end }}</strong><br>
+                                <small style="color: #9ca9a2;">{{ formatDate .CreatedAt }}</small>
+                            </td>
+                            <td>{{ if and .Pendaftaran .Pendaftaran.PaketUmrah }}{{ .Pendaftaran.PaketUmrah.Nama }}{{ else }}-{{ end }}</td>
+                            <td style="font-size: 0.85rem;">{{ .Metode }}</td>
+                            <td><strong style="color: #0c8a63;">Rp {{ formatRp .Total }}</strong></td>
+                            <td>
+                                {{ if .BuktiPembayaran }}
+                                    <a href="/storage/{{ .BuktiPembayaran }}" target="_blank" class="btn-sm-green"><i class="fas fa-image"></i> Lihat</a>
+                                {{ else }}
+                                    <span style="color: #9ca9a2; font-size: 0.8rem;">Tidak ada</span>
+                                {{ end }}
+                            </td>
+                            <td>
+                                {{ if eq .Status "terverifikasi" }}<span class="badge-soft-green">{{ .StatusLabel }}</span>
+                                {{ else if eq .Status "ditolak" }}<span class="badge-soft-red">{{ .StatusLabel }}</span>
+                                {{ else }}<span class="badge-soft-yellow">{{ .StatusLabel }}</span>{{ end }}
+                            </td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">Aksi</button>
+                                    <ul class="dropdown-menu">
+                                        <li><a href="/admin/pembayaran/{{ .ID }}/invoice" target="_blank" class="dropdown-item"><i class="fas fa-file-pdf text-danger"></i> Cetak Invoice</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><form action="/admin/pembayaran/{{ .ID }}/status" method="POST"><input type="hidden" name="_token" value="{{ $.CSRFToken }}"><button type="submit" name="status" value="terverifikasi" class="dropdown-item text-success"><i class="fas fa-check"></i> Verifikasi</button></form></li>
+                                        <li><form action="/admin/pembayaran/{{ .ID }}/status" method="POST"><input type="hidden" name="_token" value="{{ $.CSRFToken }}"><button type="submit" name="status" value="ditolak" class="dropdown-item text-danger"><i class="fas fa-times"></i> Tolak</button></form></li>
+                                        <li><form action="/admin/pembayaran/{{ .ID }}/status" method="POST"><input type="hidden" name="_token" value="{{ $.CSRFToken }}"><button type="submit" name="status" value="menunggu" class="dropdown-item"><i class="fas fa-clock"></i> Kembalikan ke Menunggu</button></form></li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    {{ else }}
+                        <tr><td colspan="7" style="text-align: center; padding: 40px; color: #7d8d83;">Tidak ada data pembayaran.</td></tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-center mt-4">
+            {{ template "pagination" .Pagination }}
+        </div>
+    </div>
+{{ end }}
